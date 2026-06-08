@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fuego Realista</title>
+
+<style>
+body{
+    margin:0;
+    overflow:hidden;
+    background:black;
+}
+
+canvas{
+    display:block;
+}
+</style>
+</head>
+<body>
+
+<canvas id="c"></canvas>
+
+<script>
+const c = document.getElementById("c");
+const ctx = c.getContext("2d");
+
+c.width = innerWidth;
+c.height = innerHeight;
+
+addEventListener("resize", ()=>{
+    c.width = innerWidth;
+    c.height = innerHeight;
+});
+
+// ruido simple (para deformar llamas)
+function noise(x){
+    return Math.sin(x * 0.02) * Math.cos(x * 0.015) * 20;
+}
+
+// llama individual tipo "lengua de fuego"
+function flameShape(x, baseY, height, width, offset){
+    ctx.beginPath();
+
+    for(let y = 0; y < height; y += 5){
+
+        let sway = noise(y + offset) + Math.sin((y + offset) * 0.05) * 10;
+
+        let px = x + sway;
+
+        let w = width * (1 - y / height);
+
+        ctx.lineTo(px + w, baseY - y);
+    }
+
+    for(let y = height; y >= 0; y -= 5){
+
+        let sway = noise(y + offset) + Math.sin((y + offset) * 0.05) * 10;
+
+        let px = x + sway;
+
+        let w = width * (1 - y / height);
+
+        ctx.lineTo(px - w, baseY - y);
+    }
+
+    ctx.closePath();
+}
+
+// fondo con humo
+function drawSmoke(){
+    const g = ctx.createRadialGradient(
+        c.width/2, c.height*0.8, 50,
+        c.width/2, c.height*0.8, c.width
+    );
+
+    g.addColorStop(0, "rgba(255,80,0,0.08)");
+    g.addColorStop(1, "rgba(0,0,0,1)");
+
+    ctx.fillStyle = g;
+    ctx.fillRect(0,0,c.width,c.height);
+}
+
+// base fuego
+function drawBase(){
+    const g = ctx.createRadialGradient(
+        c.width/2, c.height, 50,
+        c.width/2, c.height, 300
+    );
+
+    g.addColorStop(0,"rgba(255,160,0,0.35)");
+    g.addColorStop(1,"transparent");
+
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(c.width/2, c.height, 300, 0, Math.PI*2);
+    ctx.fill();
+}
+
+let t = 0;
+
+function animate(){
+    requestAnimationFrame(animate);
+
+    // persistencia (humo)
+    ctx.fillStyle = "rgba(0,0,0,0.18)";
+    ctx.fillRect(0,0,c.width,c.height);
+
+    drawSmoke();
+    drawBase();
+
+    let baseY = c.height - 50;
+
+    // 🔥 varias llamas verticales (NO círculos)
+    for(let i = 0; i < 12; i++){
+
+        let x = c.width/2 + (i - 6) * 35;
+
+        let height = 200 + Math.sin(t + i) * 40;
+        let width = 20 + Math.random() * 10;
+
+        let offset = t * 3 + i * 100;
+
+        // degradado de llama
+        let grad = ctx.createLinearGradient(0, baseY - height, 0, baseY);
+
+        grad.addColorStop(0, "rgba(255,255,255,0.9)");
+        grad.addColorStop(0.2, "rgba(255,220,100,0.9)");
+        grad.addColorStop(0.5, "rgba(255,120,0,0.9)");
+        grad.addColorStop(1, "rgba(255,0,0,0)");
+
+        ctx.fillStyle = grad;
+
+        flameShape(x, baseY, height, width, offset);
+        ctx.fill();
+    }
+
+    // chispas
+    for(let i = 0; i < 5; i++){
+        ctx.fillStyle = "rgba(255,180,60,0.8)";
+        ctx.fillRect(
+            c.width/2 + (Math.random()-0.5)*300,
+            c.height - Math.random()*300,
+            2,2
+        );
+    }
+
+    t += 0.02;
+}
+
+animate();
+</script>
+
+</body>
+</html>
